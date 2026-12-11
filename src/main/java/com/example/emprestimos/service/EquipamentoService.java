@@ -1,5 +1,5 @@
 package com.example.emprestimos.service;
-
+import com.example.emprestimos.repository.EmprestimoRepository;
 import com.example.emprestimos.model.Equipamento;
 import com.example.emprestimos.model.TipoEquipamento;
 import com.example.emprestimos.repository.EquipamentoRepository;
@@ -11,9 +11,12 @@ import java.util.List;
 public class EquipamentoService {
 
     private final EquipamentoRepository equipamentoRepository;
+    private final EmprestimoRepository emprestimoRepository;
 
-    public EquipamentoService(EquipamentoRepository equipamentoRepository){
+    public EquipamentoService(EquipamentoRepository equipamentoRepository,
+                              EmprestimoRepository emprestimoRepository) {
         this.equipamentoRepository = equipamentoRepository;
+        this.emprestimoRepository = emprestimoRepository;
     }
 
     public List<Equipamento> listar(TipoEquipamento tipo, Boolean disponivel){
@@ -40,7 +43,7 @@ public class EquipamentoService {
         if (equipamentoRepository.existsByPatrimonio(equipamento.getPatrimonio())){
             throw new IllegalStateException("Patrimônio já cadastrado");
         }
-        equipamento.setDísponivel(true);
+        equipamento.setDisponivel(true);
         return equipamentoRepository.save(equipamento);
     }
     public Equipamento atualizar(Long id, Equipamento dados){
@@ -50,8 +53,11 @@ public class EquipamentoService {
         return equipamentoRepository.save(equipamento);
     }
 
-    public void remover(Long id){
+    public void remover(Long id) {
         Equipamento equipamento = buscar(id);
+        if (emprestimoRepository.existsByEquipamentoId(id)) {
+            throw new IllegalStateException("Equipamento tem histórico de empréstimos e não pode ser removido");
+        }
         equipamentoRepository.delete(equipamento);
     }
 }

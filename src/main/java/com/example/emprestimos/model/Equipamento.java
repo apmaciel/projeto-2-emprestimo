@@ -9,7 +9,7 @@ public class Equipamento {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long Id;
+    private Long id;
 
     private  String patrimonio;
     private String nome;
@@ -24,11 +24,11 @@ public class Equipamento {
     }
 
     public Long getId() {
-        return Id;
+        return id;
     }
 
     public void setId(Long id) {
-        Id = id;
+        id = id;
     }
 
     public String getPatrimonio() {
@@ -55,11 +55,11 @@ public class Equipamento {
         this.tipo = tipo;
     }
 
-    public boolean isDísponivel() {
+    public boolean isDisponivel() {
         return disponivel;
     }
 
-    public void setDísponivel(boolean dísponivel) {
+    public void setDisponivel(boolean dísponivel) {
         this.disponivel = dísponivel;
     }
 
