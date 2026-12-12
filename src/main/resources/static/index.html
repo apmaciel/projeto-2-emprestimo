@@ -1,0 +1,671 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Empréstimo de Equipamentos</title>
+    <style>
+        /* ===== Cores e medidas usadas na página inteira ===== */
+        :root {
+            --fundo: #f4f5f8;
+            --cartao: #ffffff;
+            --texto: #1f2430;
+            --texto-suave: #6b7280;
+            --borda: #e3e5ea;
+            --primaria: #4f46e5;
+            --primaria-escura: #4338ca;
+            --verde: #15803d;
+            --verde-fundo: #dcfce7;
+            --vermelho: #b91c1c;
+            --vermelho-fundo: #fee2e2;
+            --amarelo: #a16207;
+            --amarelo-fundo: #fef9c3;
+            --cinza-fundo: #f1f2f4;
+            --raio: 10px;
+        }
+
+        * { box-sizing: border-box; }
+
+        body {
+            margin: 0;
+            font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+            background: var(--fundo);
+            color: var(--texto);
+        }
+
+        header {
+            background: var(--primaria);
+            color: white;
+            padding: 20px 24px;
+        }
+        header h1 { margin: 0; font-size: 22px; }
+        header p { margin: 4px 0 0; opacity: 0.85; font-size: 14px; }
+
+        main { max-width: 1000px; margin: 0 auto; padding: 20px 16px 60px; }
+
+        /* ===== Abas ===== */
+        .abas { display: flex; gap: 8px; margin-bottom: 20px; flex-wrap: wrap; }
+        .aba {
+            border: 1px solid var(--borda);
+            background: var(--cartao);
+            padding: 10px 18px;
+            border-radius: 999px;
+            cursor: pointer;
+            font-size: 15px;
+            color: var(--texto);
+        }
+        .aba.ativa { background: var(--primaria); color: white; border-color: var(--primaria); }
+
+        .secao { display: none; }
+        .secao.ativa { display: block; }
+
+        /* ===== Cartões ===== */
+        .cartao {
+            background: var(--cartao);
+            border: 1px solid var(--borda);
+            border-radius: var(--raio);
+            padding: 18px;
+            margin-bottom: 16px;
+        }
+        .cartao h2 { margin: 0 0 14px; font-size: 17px; }
+
+        /* ===== Formulários ===== */
+        .linha { display: flex; gap: 10px; flex-wrap: wrap; align-items: flex-end; }
+        .campo { display: flex; flex-direction: column; gap: 4px; flex: 1; min-width: 150px; }
+        .campo label { font-size: 13px; color: var(--texto-suave); }
+        input, select {
+            padding: 9px 10px;
+            border: 1px solid var(--borda);
+            border-radius: 8px;
+            font-size: 15px;
+            background: white;
+            color: var(--texto);
+        }
+        input:focus, select:focus { outline: 2px solid var(--primaria); border-color: transparent; }
+
+        button {
+            padding: 9px 16px;
+            border: none;
+            border-radius: 8px;
+            font-size: 14px;
+            cursor: pointer;
+            background: var(--primaria);
+            color: white;
+        }
+        button:hover { background: var(--primaria-escura); }
+        button.secundario { background: var(--cinza-fundo); color: var(--texto); }
+        button.secundario:hover { background: var(--borda); }
+        button.perigo { background: var(--vermelho-fundo); color: var(--vermelho); }
+        button.perigo:hover { background: #fecaca; }
+        button.pequeno { padding: 6px 10px; font-size: 13px; }
+
+        .filtros { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-bottom: 12px; }
+        .filtros label { font-size: 14px; display: flex; align-items: center; gap: 6px; }
+
+        /* ===== Tabelas ===== */
+        .tabela-rolagem { overflow-x: auto; }
+        table { width: 100%; border-collapse: collapse; font-size: 14px; }
+        th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--borda); }
+        th { color: var(--texto-suave); font-weight: 600; font-size: 13px; }
+        td.acoes { white-space: nowrap; text-align: right; }
+        td.acoes button { margin-left: 4px; }
+        .vazio { color: var(--texto-suave); text-align: center; padding: 24px; }
+
+        /* ===== Etiquetas de status ===== */
+        .etiqueta {
+            display: inline-block;
+            padding: 3px 10px;
+            border-radius: 999px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+        .etiqueta.verde { background: var(--verde-fundo); color: var(--verde); }
+        .etiqueta.vermelha { background: var(--vermelho-fundo); color: var(--vermelho); }
+        .etiqueta.amarela { background: var(--amarelo-fundo); color: var(--amarelo); }
+        .etiqueta.cinza { background: var(--cinza-fundo); color: var(--texto-suave); }
+
+        /* ===== Aviso (mensagens de sucesso e erro) ===== */
+        #aviso {
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            padding: 12px 20px;
+            border-radius: 8px;
+            font-size: 15px;
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.15);
+            display: none;
+            max-width: 90%;
+            z-index: 10;
+        }
+        #aviso.sucesso { display: block; background: var(--verde); color: white; }
+        #aviso.erro { display: block; background: var(--vermelho); color: white; }
+
+        #carregando {
+            display: none;
+            background: var(--amarelo-fundo);
+            color: var(--amarelo);
+            padding: 10px 14px;
+            border-radius: 8px;
+            margin-bottom: 16px;
+            font-size: 14px;
+        }
+
+        /* Linha de edição do equipamento */
+        tr.editando td { background: #eef2ff; }
+        tr.editando input, tr.editando select { padding: 6px 8px; font-size: 14px; }
+
+        #historico { display: none; }
+    </style>
+</head>
+<body>
+
+<header>
+    <h1>📦 Empréstimo de Equipamentos</h1>
+    <p>Quem está com o quê, até quando, e o que está atrasado.</p>
+</header>
+
+<main>
+    <div id="carregando">⏳ Conectando ao servidor... Se ele estava dormindo, pode levar até 1 minuto.</div>
+
+    <nav class="abas">
+        <button class="aba ativa" data-secao="equipamentos">💻 Equipamentos</button>
+        <button class="aba" data-secao="colaboradores">👥 Colaboradores</button>
+        <button class="aba" data-secao="emprestimos">🔄 Empréstimos</button>
+    </nav>
+
+    <!-- ===================== EQUIPAMENTOS ===================== -->
+    <section id="equipamentos" class="secao ativa">
+        <div class="cartao">
+            <h2>Cadastrar equipamento</h2>
+            <form id="form-equipamento" class="linha">
+                <div class="campo">
+                    <label for="eq-patrimonio">Patrimônio</label>
+                    <input id="eq-patrimonio" placeholder="NB-001" required>
+                </div>
+                <div class="campo">
+                    <label for="eq-nome">Nome</label>
+                    <input id="eq-nome" placeholder="Notebook Dell" required>
+                </div>
+                <div class="campo">
+                    <label for="eq-tipo">Tipo</label>
+                    <select id="eq-tipo" class="select-tipo" required></select>
+                </div>
+                <button type="submit">Cadastrar</button>
+            </form>
+        </div>
+
+        <div class="cartao">
+            <h2>Equipamentos</h2>
+            <div class="filtros">
+                <select id="filtro-tipo" class="select-tipo">
+                    <option value="">Todos os tipos</option>
+                </select>
+                <select id="filtro-disponivel">
+                    <option value="">Todos</option>
+                    <option value="true">Só disponíveis</option>
+                    <option value="false">Só emprestados</option>
+                </select>
+            </div>
+            <div class="tabela-rolagem">
+                <table>
+                    <thead>
+                    <tr><th>ID</th><th>Patrimônio</th><th>Nome</th><th>Tipo</th><th>Situação</th><th></th></tr>
+                    </thead>
+                    <tbody id="lista-equipamentos"></tbody>
+                </table>
+            </div>
+        </div>
+    </section>
+
+    <!-- ===================== COLABORADORES ===================== -->
+    <section id="colaboradores" class="secao">
+        <div class="cartao">
+            <h2>Cadastrar colaborador</h2>
+            <form id="form-colaborador" class="linha">
+                <div class="campo">
+                    <label for="co-nome">Nome</label>
+                    <input id="co-nome" placeholder="Ana Souza" required>
+                </div>
+                <div class="campo">
+                    <label for="co-email">E-mail</label>
+                    <input id="co-email" type="email" placeholder="ana@empresa.com" required>
+                </div>
+                <div class="campo">
+                    <label for="co-cargo">Cargo</label>
+                    <input id="co-cargo" placeholder="Analista">
+                </div>
+                <button type="submit">Cadastrar</button>
+            </form>
+        </div>
+
+        <div class="cartao">
+            <h2>Colaboradores</h2>
+            <div class="tabela-rolagem">
+                <table>
+                    <thead>
+                    <tr><th>ID</th><th>Nome</th><th>E-mail</th><th>Cargo</th><th></th></tr>
+                    </thead>
+                    <tbody id="lista-colaboradores"></tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="cartao" id="historico">
+            <h2 id="historico-titulo">Histórico</h2>
+            <div class="tabela-rolagem">
+                <table>
+                    <thead>
+                    <tr><th>ID</th><th>Equipamento</th><th>Emprestado em</th><th>Prazo</th><th>Devolvido em</th><th>Situação</th></tr>
+                    </thead>
+                    <tbody id="lista-historico"></tbody>
+                </table>
+            </div>
+        </div>
+    </section>
+
+    <!-- ===================== EMPRÉSTIMOS ===================== -->
+    <section id="emprestimos" class="secao">
+        <div class="cartao">
+            <h2>Novo empréstimo</h2>
+            <form id="form-emprestimo" class="linha">
+                <div class="campo">
+                    <label for="em-equipamento">Equipamento (só os disponíveis)</label>
+                    <select id="em-equipamento" required></select>
+                </div>
+                <div class="campo">
+                    <label for="em-colaborador">Para quem</label>
+                    <select id="em-colaborador" required></select>
+                </div>
+                <button type="submit">Emprestar</button>
+            </form>
+        </div>
+
+        <div class="cartao">
+            <h2>Empréstimos</h2>
+            <div class="filtros">
+                <label><input type="checkbox" id="filtro-atrasados"> Só os atrasados</label>
+            </div>
+            <div class="tabela-rolagem">
+                <table>
+                    <thead>
+                    <tr><th>ID</th><th>Equipamento</th><th>Colaborador</th><th>Emprestado em</th><th>Prazo</th><th>Devolvido em</th><th>Situação</th><th></th></tr>
+                    </thead>
+                    <tbody id="lista-emprestimos"></tbody>
+                </table>
+            </div>
+        </div>
+    </section>
+</main>
+
+<div id="aviso"></div>
+
+<script>
+    // =====================================================================
+    // CONFIGURAÇÃO
+    // A página é servida pela própria API (pasta static do Spring), então
+    // as rotas são relativas: "/equipamentos" vai pro mesmo endereço da página.
+    // =====================================================================
+    const API = '';
+    const TIPOS = ['NOTEBOOK', 'MONITOR', 'HEADSET', 'MOUSE', 'FONTE'];
+
+    // Guardamos as listas aqui pra mostrar nomes em vez de ids nos empréstimos
+    let equipamentos = [];
+    let colaboradores = [];
+
+    // =====================================================================
+    // FUNÇÃO QUE CONVERSA COM A API
+    // Faz a requisição, e se a API devolver erro, lança a "message" da regra.
+    // =====================================================================
+    async function chamarApi(metodo, rota, corpo) {
+        const opcoes = { method: metodo, headers: {} };
+        if (corpo !== undefined) {
+            opcoes.headers['Content-Type'] = 'application/json';
+            opcoes.body = JSON.stringify(corpo);
+        }
+
+        // Se demorar mais de 2 segundos, avisa que o servidor pode estar acordando
+        const timer = setTimeout(() => mostrarCarregando(true), 2000);
+        let resposta;
+        try {
+            resposta = await fetch(API + rota, opcoes);
+        } finally {
+            clearTimeout(timer);
+            mostrarCarregando(false);
+        }
+
+        // 204 (No Content) não tem corpo pra ler
+        if (resposta.status === 204) return null;
+
+        const texto = await resposta.text();
+        const dados = texto ? JSON.parse(texto) : null;
+
+        if (!resposta.ok) {
+            const mensagem = (dados && dados.message) || `Erro ${resposta.status}`;
+            throw new Error(mensagem);
+        }
+        return dados;
+    }
+
+    // =====================================================================
+    // AJUDANTES DE TELA
+    // =====================================================================
+    function mostrarCarregando(sim) {
+        document.getElementById('carregando').style.display = sim ? 'block' : 'none';
+    }
+
+    let timerAviso;
+    function avisar(texto, tipo = 'sucesso') {
+        const aviso = document.getElementById('aviso');
+        aviso.textContent = texto;
+        aviso.className = tipo;
+        clearTimeout(timerAviso);
+        timerAviso = setTimeout(() => (aviso.className = ''), 4000);
+    }
+
+    // "2026-12-25" → "25/12/2026" (sem usar Date, pra não ter problema de fuso)
+    function formatarData(data) {
+        if (!data) return '—';
+        const [ano, mes, dia] = data.split('-');
+        return `${dia}/${mes}/${ano}`;
+    }
+
+    // Evita que um texto digitado vire HTML na página
+    function escapar(texto) {
+        const div = document.createElement('div');
+        div.textContent = texto ?? '';
+        return div.innerHTML;
+    }
+
+    function nomeDoEquipamento(id) {
+        const eq = equipamentos.find(e => e.id === id);
+        return eq ? `${escapar(eq.nome)} (${escapar(eq.patrimonio)})` : `#${id}`;
+    }
+
+    function nomeDoColaborador(id) {
+        const co = colaboradores.find(c => c.id === id);
+        return co ? escapar(co.nome) : `#${id}`;
+    }
+
+    function etiquetaDoEmprestimo(em) {
+        if (em.dataDevolucao) return '<span class="etiqueta cinza">Devolvido</span>';
+        if (em.atrasado) return '<span class="etiqueta vermelha">Atrasado</span>';
+        return '<span class="etiqueta amarela">Em aberto</span>';
+    }
+
+    function linhaVazia(colunas, texto) {
+        return `<tr><td class="vazio" colspan="${colunas}">${texto}</td></tr>`;
+    }
+
+    // =====================================================================
+    // ABAS
+    // =====================================================================
+    document.querySelectorAll('.aba').forEach(aba => {
+        aba.addEventListener('click', () => {
+            document.querySelectorAll('.aba').forEach(a => a.classList.remove('ativa'));
+            document.querySelectorAll('.secao').forEach(s => s.classList.remove('ativa'));
+            aba.classList.add('ativa');
+            document.getElementById(aba.dataset.secao).classList.add('ativa');
+            atualizarTudo();
+        });
+    });
+
+    // Preenche os selects de tipo
+    document.querySelectorAll('.select-tipo').forEach(select => {
+        TIPOS.forEach(tipo => select.insertAdjacentHTML('beforeend', `<option value="${tipo}">${tipo}</option>`));
+    });
+
+    // =====================================================================
+    // EQUIPAMENTOS
+    // =====================================================================
+    async function carregarEquipamentos() {
+        // A lista completa (sem filtro) é usada pelos nomes e pelo select de empréstimo
+        equipamentos = await chamarApi('GET', '/equipamentos');
+
+        // A tabela usa os filtros: GET /equipamentos?tipo=...&disponivel=...
+        const parametros = new URLSearchParams();
+        const tipo = document.getElementById('filtro-tipo').value;
+        const disponivel = document.getElementById('filtro-disponivel').value;
+        if (tipo) parametros.set('tipo', tipo);
+        if (disponivel) parametros.set('disponivel', disponivel);
+
+        const filtrados = parametros.toString()
+            ? await chamarApi('GET', '/equipamentos?' + parametros)
+            : equipamentos;
+
+        const corpo = document.getElementById('lista-equipamentos');
+        if (filtrados.length === 0) {
+            corpo.innerHTML = linhaVazia(6, 'Nenhum equipamento encontrado.');
+            return;
+        }
+        corpo.innerHTML = filtrados.map(eq => `
+            <tr data-id="${eq.id}">
+                <td>${eq.id}</td>
+                <td>${escapar(eq.patrimonio)}</td>
+                <td>${escapar(eq.nome)}</td>
+                <td>${escapar(eq.tipo)}</td>
+                <td>${eq.disponivel
+            ? '<span class="etiqueta verde">Disponível</span>'
+            : '<span class="etiqueta amarela">Emprestado</span>'}</td>
+                <td class="acoes">
+                    <button class="secundario pequeno" onclick="editarEquipamento(${eq.id})">Editar</button>
+                    <button class="perigo pequeno" onclick="removerEquipamento(${eq.id})">Remover</button>
+                </td>
+            </tr>`).join('');
+    }
+
+    // POST /equipamentos
+    document.getElementById('form-equipamento').addEventListener('submit', async evento => {
+        evento.preventDefault();
+        try {
+            await chamarApi('POST', '/equipamentos', {
+                patrimonio: document.getElementById('eq-patrimonio').value.trim(),
+                nome: document.getElementById('eq-nome').value.trim(),
+                tipo: document.getElementById('eq-tipo').value
+            });
+            evento.target.reset();
+            avisar('Equipamento cadastrado!');
+            await atualizarTudo();
+        } catch (erro) {
+            avisar(erro.message, 'erro');
+        }
+    });
+
+    // Troca a linha da tabela por campos editáveis (só nome e tipo, igual ao PUT)
+    function editarEquipamento(id) {
+        const eq = equipamentos.find(e => e.id === id);
+        const linha = document.querySelector(`#lista-equipamentos tr[data-id="${id}"]`);
+        linha.classList.add('editando');
+        linha.innerHTML = `
+            <td>${eq.id}</td>
+            <td>${escapar(eq.patrimonio)}</td>
+            <td><input id="edit-nome-${id}" value="${escapar(eq.nome)}"></td>
+            <td><select id="edit-tipo-${id}">
+                ${TIPOS.map(t => `<option ${t === eq.tipo ? 'selected' : ''}>${t}</option>`).join('')}
+            </select></td>
+            <td></td>
+            <td class="acoes">
+                <button class="pequeno" onclick="salvarEquipamento(${id})">Salvar</button>
+                <button class="secundario pequeno" onclick="carregarEquipamentos()">Cancelar</button>
+            </td>`;
+    }
+
+    // PUT /equipamentos/{id}
+    async function salvarEquipamento(id) {
+        try {
+            await chamarApi('PUT', `/equipamentos/${id}`, {
+                nome: document.getElementById(`edit-nome-${id}`).value.trim(),
+                tipo: document.getElementById(`edit-tipo-${id}`).value
+            });
+            avisar('Equipamento atualizado!');
+            await atualizarTudo();
+        } catch (erro) {
+            avisar(erro.message, 'erro');
+        }
+    }
+
+    // DELETE /equipamentos/{id}
+    async function removerEquipamento(id) {
+        if (!confirm('Remover este equipamento?')) return;
+        try {
+            await chamarApi('DELETE', `/equipamentos/${id}`);
+            avisar('Equipamento removido!');
+            await atualizarTudo();
+        } catch (erro) {
+            avisar(erro.message, 'erro');
+        }
+    }
+
+    document.getElementById('filtro-tipo').addEventListener('change', () => carregarEquipamentos().catch(e => avisar(e.message, 'erro')));
+    document.getElementById('filtro-disponivel').addEventListener('change', () => carregarEquipamentos().catch(e => avisar(e.message, 'erro')));
+
+    // =====================================================================
+    // COLABORADORES
+    // =====================================================================
+    async function carregarColaboradores() {
+        colaboradores = await chamarApi('GET', '/colaboradores');
+
+        const corpo = document.getElementById('lista-colaboradores');
+        if (colaboradores.length === 0) {
+            corpo.innerHTML = linhaVazia(5, 'Nenhum colaborador cadastrado.');
+            return;
+        }
+        corpo.innerHTML = colaboradores.map(co => `
+            <tr>
+                <td>${co.id}</td>
+                <td>${escapar(co.nome)}</td>
+                <td>${escapar(co.email)}</td>
+                <td>${escapar(co.cargo) || '—'}</td>
+                <td class="acoes">
+                    <button class="secundario pequeno" onclick="verHistorico(${co.id})">Ver histórico</button>
+                </td>
+            </tr>`).join('');
+    }
+
+    // POST /colaboradores
+    document.getElementById('form-colaborador').addEventListener('submit', async evento => {
+        evento.preventDefault();
+        try {
+            await chamarApi('POST', '/colaboradores', {
+                nome: document.getElementById('co-nome').value.trim(),
+                email: document.getElementById('co-email').value.trim(),
+                cargo: document.getElementById('co-cargo').value.trim()
+            });
+            evento.target.reset();
+            avisar('Colaborador cadastrado!');
+            await atualizarTudo();
+        } catch (erro) {
+            avisar(erro.message, 'erro');
+        }
+    });
+
+    // GET /colaboradores/{id}/emprestimos
+    async function verHistorico(id) {
+        try {
+            const historico = await chamarApi('GET', `/colaboradores/${id}/emprestimos`);
+            document.getElementById('historico').style.display = 'block';
+            document.getElementById('historico-titulo').textContent = `Histórico de ${nomeDoColaborador(id)}`;
+
+            const corpo = document.getElementById('lista-historico');
+            corpo.innerHTML = historico.length === 0
+                ? linhaVazia(6, 'Essa pessoa ainda não pegou nenhum equipamento.')
+                : historico.map(em => `
+                    <tr>
+                        <td>${em.id}</td>
+                        <td>${nomeDoEquipamento(em.equipamentoId)}</td>
+                        <td>${formatarData(em.dataEmprestimo)}</td>
+                        <td>${formatarData(em.dataPrevistaDevolucao)}</td>
+                        <td>${formatarData(em.dataDevolucao)}</td>
+                        <td>${etiquetaDoEmprestimo(em)}</td>
+                    </tr>`).join('');
+            document.getElementById('historico').scrollIntoView({ behavior: 'smooth' });
+        } catch (erro) {
+            avisar(erro.message, 'erro');
+        }
+    }
+
+    // =====================================================================
+    // EMPRÉSTIMOS
+    // =====================================================================
+    async function carregarEmprestimos() {
+        // GET /emprestimos ou GET /emprestimos?atrasados=true
+        const soAtrasados = document.getElementById('filtro-atrasados').checked;
+        const lista = await chamarApi('GET', soAtrasados ? '/emprestimos?atrasados=true' : '/emprestimos');
+
+        const corpo = document.getElementById('lista-emprestimos');
+        if (lista.length === 0) {
+            corpo.innerHTML = linhaVazia(8, soAtrasados ? 'Nenhum empréstimo atrasado. 🎉' : 'Nenhum empréstimo ainda.');
+        } else {
+            corpo.innerHTML = lista.map(em => `
+                <tr>
+                    <td>${em.id}</td>
+                    <td>${nomeDoEquipamento(em.equipamentoId)}</td>
+                    <td>${nomeDoColaborador(em.colaboradorId)}</td>
+                    <td>${formatarData(em.dataEmprestimo)}</td>
+                    <td>${formatarData(em.dataPrevistaDevolucao)}</td>
+                    <td>${formatarData(em.dataDevolucao)}</td>
+                    <td>${etiquetaDoEmprestimo(em)}</td>
+                    <td class="acoes">
+                        ${em.dataDevolucao ? '' : `<button class="pequeno" onclick="devolver(${em.id})">Devolver</button>`}
+                    </td>
+                </tr>`).join('');
+        }
+
+        // Preenche os selects do formulário de empréstimo
+        const disponiveis = equipamentos.filter(e => e.disponivel);
+        document.getElementById('em-equipamento').innerHTML = disponiveis.length
+            ? disponiveis.map(e => `<option value="${e.id}">${escapar(e.nome)} (${escapar(e.patrimonio)})</option>`).join('')
+            : '<option value="">Nenhum equipamento disponível</option>';
+        document.getElementById('em-colaborador').innerHTML = colaboradores.length
+            ? colaboradores.map(c => `<option value="${c.id}">${escapar(c.nome)}</option>`).join('')
+            : '<option value="">Nenhum colaborador cadastrado</option>';
+    }
+
+    // POST /emprestimos?equipamentoId=...&colaboradorId=...
+    document.getElementById('form-emprestimo').addEventListener('submit', async evento => {
+        evento.preventDefault();
+        const equipamentoId = document.getElementById('em-equipamento').value;
+        const colaboradorId = document.getElementById('em-colaborador').value;
+        if (!equipamentoId || !colaboradorId) {
+            avisar('Escolha um equipamento e uma pessoa.', 'erro');
+            return;
+        }
+        try {
+            const em = await chamarApi('POST', `/emprestimos?equipamentoId=${equipamentoId}&colaboradorId=${colaboradorId}`);
+            avisar(`Emprestado! Devolver até ${formatarData(em.dataPrevistaDevolucao)}.`);
+            await atualizarTudo();
+        } catch (erro) {
+            avisar(erro.message, 'erro');
+        }
+    });
+
+    // PUT /emprestimos/{id}/devolucao
+    async function devolver(id) {
+        try {
+            await chamarApi('PUT', `/emprestimos/${id}/devolucao`);
+            avisar('Devolução registrada!');
+            await atualizarTudo();
+        } catch (erro) {
+            avisar(erro.message, 'erro');
+        }
+    }
+
+    document.getElementById('filtro-atrasados').addEventListener('change', () => carregarEmprestimos().catch(e => avisar(e.message, 'erro')));
+
+    // =====================================================================
+    // INÍCIO: carrega tudo quando a página abre
+    // =====================================================================
+    async function atualizarTudo() {
+        try {
+            await carregarEquipamentos();
+            await carregarColaboradores();
+            await carregarEmprestimos();
+        } catch (erro) {
+            avisar('Não foi possível falar com a API: ' + erro.message, 'erro');
+        }
+    }
+
+    atualizarTudo();
+</script>
+</body>
+</html>
